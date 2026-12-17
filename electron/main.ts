@@ -1476,9 +1476,16 @@ try {
     KnowledgeDatabaseManagerClass = require('../premium/electron/knowledge/KnowledgeDatabaseManager').KnowledgeDatabaseManager;
     textHasCompEvidence = require('../premium/electron/knowledge/NegotiationConversationTracker').textHasCompEvidence;
 } catch {
-    console.log('[Main] Knowledge modules not available — profile intelligence disabled.');
-    // F-ACC-14: tell the answer path this build has no Profile Intelligence.
-    try { require('./premium/featureGate').markPremiumAbsent(); } catch { /* gate unavailable */ }
+    // Private premium submodule absent: load mycue's open-source Profile Intelligence stack.
+    try {
+        KnowledgeOrchestratorClass = require('./services/knowledge/profile/KnowledgeOrchestrator').KnowledgeOrchestrator;
+        KnowledgeDatabaseManagerClass = require('./services/knowledge/profile/KnowledgeDatabaseManager').KnowledgeDatabaseManager;
+        textHasCompEvidence = require('./services/knowledge/profile/NegotiationConversationTracker').textHasCompEvidence;
+        console.log('[Main] Loaded open-source mycue Profile Intelligence engine.');
+    } catch (err) {
+        console.log('[Main] Knowledge modules not available — profile intelligence disabled.', err);
+        try { require('./premium/featureGate').markPremiumAbsent(); } catch { /* gate unavailable */ }
+    }
 }
 
 import { CredentialsManager } from "./services/CredentialsManager"

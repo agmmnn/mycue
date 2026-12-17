@@ -573,7 +573,7 @@ export function initializeIpcHandlers(appState: AppState): void {
       if (!orchestrator) return;
       orchestrator.setKnowledgeMode(false);
       try {
-        const { DocType } = require('../premium/electron/knowledge/types');
+        const { DocType } = require('./services/knowledge/profile/types');
         orchestrator.deleteDocumentsByType(DocType.RESUME);
         orchestrator.deleteDocumentsByType(DocType.JD);
       } catch { /* premium knowledge types absent */ }
@@ -1275,7 +1275,7 @@ export function initializeIpcHandlers(appState: AppState): void {
     console.warn('[IPC] Answer length not wired, answers stay Smart:', e?.message || e);
   }
   try {
-    const { KnowledgeOrchestrator } = require('../premium/electron/knowledge/KnowledgeOrchestrator');
+    const { KnowledgeOrchestrator } = require('./services/knowledge/profile/KnowledgeOrchestrator');
     KnowledgeOrchestrator.setProAccessCheck(isProOrTrialActive);
   } catch {
     /* premium module absent: there is no knowledge mode to gate */
@@ -20478,7 +20478,7 @@ export function initializeIpcHandlers(appState: AppState): void {
           error: 'Knowledge engine not initialized. Please ensure API keys are configured.',
         };
       }
-      const { DocType } = require('../premium/electron/knowledge/types');
+      const { DocType } = require('./services/knowledge/profile/types');
       const result = await orchestrator.ingestDocument(resolvedPath, DocType.RESUME);
       // Index the raw text for the profile path's semantic arm (fire and forget).
       if (result?.success) { try { require('./services/knowledge/v3ProfileSources').kickProfileRawIndex(orchestrator); } catch { /* non-fatal */ } }
@@ -20542,7 +20542,7 @@ export function initializeIpcHandlers(appState: AppState): void {
       // upload slot and invites a duplicate upload. NOT covered by
       // aot_pipeline_running: that is JD-side and, per the comment above,
       // deliberately excluded from the resume readiness signal.
-      const { DocType: StatusDocType } = require('../premium/electron/knowledge/types');
+      const { DocType: StatusDocType } = require('./services/knowledge/profile/types');
       return {
         hasProfile: status.hasResume,
         profileMode: status.activeMode,
@@ -20600,7 +20600,7 @@ export function initializeIpcHandlers(appState: AppState): void {
       if (!orchestrator) {
         return { success: false, error: 'Knowledge engine not initialized' };
       }
-      const { DocType } = require('../premium/electron/knowledge/types');
+      const { DocType } = require('./services/knowledge/profile/types');
       // Both tiers in ONE transaction. Deleting only Tier 1 here left Tier 2's
       // PII-bearing knowledge_cards orphaned — the user asked for their résumé
       // to be removed and half of it stayed on disk. Tier 1 (premium
@@ -20770,7 +20770,7 @@ export function initializeIpcHandlers(appState: AppState): void {
           error: 'Knowledge engine not initialized. Please ensure API keys are configured.',
         };
       }
-      const { DocType } = require('../premium/electron/knowledge/types');
+      const { DocType } = require('./services/knowledge/profile/types');
       const result = await orchestrator.ingestDocument(resolvedPath, DocType.JD);
       // Index the raw text for the profile path's semantic arm (fire and forget).
       if (result?.success) { try { require('./services/knowledge/v3ProfileSources').kickProfileRawIndex(orchestrator); } catch { /* non-fatal */ } }
@@ -20805,7 +20805,7 @@ export function initializeIpcHandlers(appState: AppState): void {
       if (!orchestrator) {
         return { success: false, error: 'Knowledge engine not initialized' };
       }
-      const { DocType } = require('../premium/electron/knowledge/types');
+      const { DocType } = require('./services/knowledge/profile/types');
       // Same cross-tier transaction as profile:delete above — see the comment
       // there for why a Tier-1-only delete is a partial delete.
       const { deleteProfileTransactional } = require('./services/knowledge/deleteProfileTransactional') as typeof import('./services/knowledge/deleteProfileTransactional');
@@ -21318,7 +21318,7 @@ export function initializeIpcHandlers(appState: AppState): void {
       const resolved = consumeSelectedProfilePath(tempPath);
       if (!resolved) return { success: false, error: 'Could not stage the pasted job description.' };
 
-      const { DocType } = require('../premium/electron/knowledge/types');
+      const { DocType } = require('./services/knowledge/profile/types');
       const result = await orchestrator.ingestDocument(resolved, DocType.JD);
       // Index the raw text for the profile path's semantic arm (fire and forget).
       if (result?.success) { try { require('./services/knowledge/v3ProfileSources').kickProfileRawIndex(orchestrator); } catch { /* non-fatal */ } }
@@ -21358,15 +21358,9 @@ export function initializeIpcHandlers(appState: AppState): void {
 
       const { resolveCompanySearchProvider } = require('./services/resolveCompanySearchProvider');
       const provider = resolveCompanySearchProvider();
-      if (!provider || typeof provider.extractUrl !== 'function') {
-        return {
-          success: false,
-          error: 'Reading a job URL needs a Tavily API key. Add one under Tavily Search, or paste the job description instead.',
-        };
-      }
 
-      const { resolveFromUrl } = require('../premium/electron/knowledge/roleInsight/JdSourceResolver');
-      const resolvedJd = await resolveFromUrl(url.trim(), provider, '');
+      const { resolveFromUrl } = require('./services/knowledge/profile/JdSourceResolver');
+      const resolvedJd = await resolveFromUrl(url.trim(), provider as any, '');
       if (!resolvedJd) {
         return {
           success: false,
@@ -21382,7 +21376,7 @@ export function initializeIpcHandlers(appState: AppState): void {
       const staged = consumeSelectedProfilePath(tempPath);
       if (!staged) return { success: false, error: 'Could not stage the imported job description.' };
 
-      const { DocType } = require('../premium/electron/knowledge/types');
+      const { DocType } = require('./services/knowledge/profile/types');
       const result = await orchestrator.ingestDocument(staged, DocType.JD);
       // Index the raw text for the profile path's semantic arm (fire and forget).
       if (result?.success) { try { require('./services/knowledge/v3ProfileSources').kickProfileRawIndex(orchestrator); } catch { /* non-fatal */ } }
@@ -23777,7 +23771,7 @@ export function initializeIpcHandlers(appState: AppState): void {
       try {
         const orchestrator = appState.getKnowledgeOrchestrator();
         if (!orchestrator) return { success: false, error: 'orchestrator_not_initialized' };
-        const { DocType } = require('../premium/electron/knowledge/types');
+        const { DocType } = require('./services/knowledge/profile/types');
         const dt = params.docType === 'jd' ? DocType.JD : DocType.RESUME;
         const result = await orchestrator.ingestDocument(params.filePath, dt);
         // Index the raw text for the profile path's semantic arm (fire and forget).
@@ -23871,7 +23865,7 @@ export function initializeIpcHandlers(appState: AppState): void {
       try {
         const orchestrator = appState.getKnowledgeOrchestrator();
         if (!orchestrator) return { success: false, error: 'orchestrator_not_initialized' };
-        const { DocType } = require('../premium/electron/knowledge/types');
+        const { DocType } = require('./services/knowledge/profile/types');
         orchestrator.deleteDocumentsByType(DocType.RESUME);
         orchestrator.deleteDocumentsByType(DocType.JD);
         return { success: true };

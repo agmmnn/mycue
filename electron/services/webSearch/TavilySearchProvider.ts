@@ -16,6 +16,7 @@ export interface TavilySearchHit {
 }
 
 const TAVILY_SEARCH_URL = 'https://api.tavily.com/search';
+const TAVILY_EXTRACT_URL = 'https://api.tavily.com/extract';
 const DEFAULT_MAX_RESULTS = 5;
 const REQUEST_TIMEOUT_MS = 8000;
 
@@ -84,5 +85,33 @@ export class TavilySearchProvider implements SearchProvider {
       });
     }
     return hits;
+  }
+
+  async extractUrl(url: string): Promise<string | null> {
+    const trimmed = (url ?? '').trim();
+    if (!this.apiKey || !/^https?:\/\//i.test(trimmed)) return null;
+
+    const response = await this.fetchImpl(TAVILY_EXTRACT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        api_key: this.apiKey,
+        urls: [trimmed],
+      }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+
+    if (!response.ok) return null;
+    const data = (await response.json().catch(() => null)) as {
+      results?: Array<{ raw_content?: unknown; content?: unknown }>;
+    } | null;
+    const first = data?.results?.[0];
+    const text =
+      typeof first?.raw_content === 'string'
+        ? first.raw_content
+        : typeof first?.content === 'string'
+          ? first.content
+          : '';
+    return text.trim() || null;
   }
 }

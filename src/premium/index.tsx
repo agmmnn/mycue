@@ -7,6 +7,8 @@
  * fallbacks are used instead. No build errors.
  */
 import React from 'react';
+import { RoleInsightPanel as OpenRoleInsightPanel } from '../components/profile/RoleInsightPanel';
+import { NegotiationCoachingCard as OpenNegotiationCoachingCard } from '../components/negotiation/NegotiationCoachingCard';
 
 // ─── No-op fallbacks ────────────────────────────────────────────────
 const NullComponent: React.FC<any> = () => null;
@@ -96,7 +98,7 @@ export const RemoteCampaignToaster: React.FC<any> =
   get(_remoteCampaignToaster, 'RemoteCampaignToaster', NullComponent);
 
 export const NegotiationCoachingCard: React.FC<any> =
-  get(_negotiationCard, 'NegotiationCoachingCard', NullComponent);
+  get(_negotiationCard, 'NegotiationCoachingCard', OpenNegotiationCoachingCard);
 
 export const NativelyApiPromoToaster: React.FC<any> =
   get(_nativelyApiPromo, 'NativelyApiPromoToaster', NullComponent);
@@ -108,7 +110,7 @@ export const ModesSettings: React.FC<any> =
   get(_modesSettings, 'default', NullComponent);
 
 export const RoleInsightPanel: React.FC<any> =
-  get(_roleInsight, 'RoleInsightPanel', NullComponent);
+  get(_roleInsight, 'RoleInsightPanel', OpenRoleInsightPanel);
 
 export const AutoAnswerModelCard: React.FC<any> =
   get(_autoAnswerModelCard, 'AutoAnswerModelCard', NullComponent);
