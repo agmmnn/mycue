@@ -169,7 +169,12 @@ class AnalyticsService {
      * Fails closed: if the state cannot be read, nothing is loaded.
      * Resolves true when analytics is running.
      */
-    public async startAnalytics(readUndetectable: (() => Promise<boolean>) | undefined): Promise<boolean> {
+    public async startAnalytics(_readUndetectable: (() => Promise<boolean>) | undefined): Promise<boolean> {
+        // Upstream GA4 analytics injection is disabled in open-source MyCue.
+        return false;
+    }
+
+    private async _legacyStartAnalytics(readUndetectable: (() => Promise<boolean>) | undefined): Promise<boolean> {
         let undetectable = true;
         try {
             if (readUndetectable) undetectable = (await readUndetectable()) === true;

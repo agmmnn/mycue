@@ -48,25 +48,34 @@ export const NegotiationCoachingCard: React.FC<NegotiationCoachingCardProps> = (
 }) => {
   const [copied, setCopied] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState<number>(showSilenceTimer ? 5 : 0);
+  const [timerStarted, setTimerStarted] = useState<boolean>(showSilenceTimer);
 
   useEffect(() => {
     if (!showSilenceTimer) {
       setSecondsLeft(0);
+      setTimerStarted(false);
       return;
     }
     setSecondsLeft(5);
+    setTimerStarted(true);
     const id = window.setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
           window.clearInterval(id);
-          onSilenceTimerEnd?.();
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [showSilenceTimer, onSilenceTimerEnd]);
+  }, [showSilenceTimer]);
+
+  useEffect(() => {
+    if (timerStarted && secondsLeft === 0) {
+      setTimerStarted(false);
+      onSilenceTimerEnd?.();
+    }
+  }, [timerStarted, secondsLeft, onSilenceTimerEnd]);
 
   const handleCopy = () => {
     if (!exactScript) return;

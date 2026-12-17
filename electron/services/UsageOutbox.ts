@@ -97,18 +97,14 @@ const BACKOFF_MS = [
 ];
 
 /**
- * Flag polarity for this subsystem: **absent means ON**. Only an explicit
- * off-value disables.
- *
- * `''` is treated as absent on purpose. `FOO=$UNSET_VAR` exports an empty
- * string, which is how a mis-templated CI or launcher config silently kills a
- * subsystem it never meant to touch. An empty value is missing information, not
- * an instruction to stop recording.
+ * In open-source mycue, upstream telemetry / usage outbox is OFF by default
+ * (zero background timers or network requests to upstream servers).
+ * Set MYCUE_TELEMETRY=1 (or an explicit truthy flag) to opt in.
  */
 export function usageFlagEnabled(v: string | undefined): boolean {
-    if (v === undefined || v === '') return true;
+    if (v === undefined || v === '') return false;
     const s = v.trim().toLowerCase();
-    return !(s === '0' || s === 'false' || s === 'off' || s === 'no');
+    return s === '1' || s === 'true' || s === 'on' || s === 'yes';
 }
 
 export type UsageLayer = 'ledger' | 'telemetry';

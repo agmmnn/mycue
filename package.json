@@ -1,16 +1,17 @@
 {
-  "name": "natively",
+  "name": "mycue",
   "version": "3.3.2",
   "main": "dist-electron/electron/main.js",
   "engines": {
     "node": ">=22.13.0"
   },
-  "description": "Natively is a meeting notes app that uses AI to generate notes from your meetings.",
+  "description": "MyCue — fast, local-first open-source AI meeting & interview assistant.",
   "scripts": {
     "clean": "rimraf dist dist-electron",
     "dev": "vite",
     "build": "npm run clean && node node_modules/typescript7/lib/tsc.js -p tsconfig.json && vite build",
     "build:electron": "node scripts/build-electron.js",
+    "build:electron:all": "cross-env MYCUE_BUILD_ALL_ENTRIES=1 node scripts/build-electron.js",
     "build:electron:core-smoke": "cross-env NATIVELY_CORE_SMOKE=1 node scripts/build-electron.js",
     "typecheck:electron": "node node_modules/typescript7/lib/tsc.js -p electron/tsconfig.json --noEmit",
     "typecheck:premium": "node node_modules/typescript7/lib/tsc.js -p electron/tsconfig.premium-check.json --noEmit && node node_modules/typescript7/lib/tsc.js -p electron/tsconfig.premium-autoanswer-check.json --noEmit",
@@ -141,10 +142,10 @@
   },
   "build": {
     "generateUpdatesFilesForAllChannels": true,
-    "appId": "com.apple.corespeechd",
+    "appId": "com.mycue.app",
     "afterPack": "./scripts/after-pack.cjs",
     "afterAllArtifactBuild": "./scripts/afterAllArtifactBuild.default.cjs",
-    "productName": "Natively",
+    "productName": "MyCue",
     "files": [
       "dist",
       "dist-electron",

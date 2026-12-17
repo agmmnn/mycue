@@ -136,53 +136,8 @@ function markInstallPingSent(): void {
  * - Fails silently on any error
  */
 export async function sendAnonymousInstallPing(): Promise<void> {
-    try {
-        // Early exit if ping already sent
-        if (hasInstallPingBeenSent()) {
-            console.log('[InstallPingManager] Install ping already sent, skipping');
-            return;
-        }
-
-        const installId = getOrCreateInstallId();
-        const version = app.getVersion();
-        const platform = process.platform; // 'darwin' | 'win32' | 'linux'
-
-        const payload = {
-            app: 'natively',
-            install_id: installId,
-            version: version,
-            platform: platform
-        };
-
-        console.log('[InstallPingManager] Sending anonymous install ping...');
-
-        // Non-blocking fetch with timeout
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
-
-        const response = await fetch(INSTALL_PING_URL, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(payload),
-            signal: controller.signal
-        });
-
-        clearTimeout(timeoutId);
-
-        if (response.ok) {
-            markInstallPingSent();
-            console.log('[InstallPingManager] Install ping sent successfully');
-        } else {
-            // Don't mark as sent on failure - will retry on next launch
-            console.log(`[InstallPingManager] Install ping failed with status: ${response.status}`);
-        }
-    } catch (error) {
-        // Silently fail - this is non-critical functionality
-        // Common reasons: no network, endpoint doesn't exist yet, timeout
-        console.log('[InstallPingManager] Install ping failed (silent):', error instanceof Error ? error.message : 'Unknown error');
-    }
+    // Upstream install ping is disabled in open-source MyCue.
+    return;
 }
 
 /**
