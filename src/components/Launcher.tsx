@@ -14,7 +14,6 @@ import MeetingDetails from './MeetingDetails';
 import TopSearchPill from './TopSearchPill';
 import GlobalChatOverlay from './GlobalChatOverlay';
 import { motion, AnimatePresence, useReducedMotion, type TargetAndTransition, type Variants } from 'framer-motion';
-import { FeatureSpotlight } from './FeatureSpotlight';
 import './LauncherCta.css';
 import { analytics } from '../lib/analytics/analytics.service'; // Added analytics import
 import { useShortcuts } from '../hooks/useShortcuts';
@@ -1212,17 +1211,15 @@ const Launcher: React.FC<LauncherProps> = ({ request, onStartMeeting, onOpenSett
                                                             transition={{ duration: 0.22, ease: [0.25, 1, 0.5, 1] }}
                                                             className="flex items-center gap-3"
                                                         >
-                                                            {/* The brand mark (brand/natively-mark-white.svg) drawn
-                                                                inline: its ring and strokes are heavier than icon.png's,
-                                                                which read thin at 18px on this button. Strokes are 80
-                                                                units here (the mark file has 75), a touch heavier again
-                                                                at this size. icon.png stays as it is for the other
-                                                                screens that use it. */}
+                                                            {/* Clean MyCue play-cue mark */}
                                                             <svg
-                                                                viewBox="106 106 812 812" aria-hidden
-                                                                className="w-[18px] h-[18px] shrink-0 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.1)] opacity-90"
+                                                                viewBox="0 0 24 24"
+                                                                fill="none"
+                                                                aria-hidden
+                                                                className="w-[18px] h-[18px] shrink-0 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.1)] opacity-95"
                                                             >
-                                                                <path fill="currentColor" d="M512 106 A406 406 0 1 1 512 918 A406 406 0 1 1 512 106 Z M512 186 A326 326 0 1 0 512 838 A326 326 0 1 0 512 186 Z M288 194.91 H368 V829.09 H288 Z M656 194.91 H736 V829.09 H656 Z M266.76 211 L362.43 211 L757.24 813 L661.57 813 Z" />
+                                                                <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeWidth="2.2" />
+                                                                <path d="M10 8.5L16 12L10 15.5V8.5Z" fill="currentColor" />
                                                             </svg>
                                                             <span className="drop-shadow-[0_1px_1px_rgba(0,0,0,0.1)] text-[20px] leading-none">
                                                                 {t('Start Natively')}
@@ -1234,19 +1231,10 @@ const Launcher: React.FC<LauncherProps> = ({ request, onStartMeeting, onOpenSett
                                         </button>
                                     </div>
 
-                                    {/* 2. Hero Section Cards */}
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 h-[198px]">
-                                        {/* Default Intro — natively support & upcoming features.
-                                            Calendar "Up Next" lives in Settings → Calendar, not here. */}
-                                        <div className="md:col-span-2 h-full">
-                                            <FeatureSpotlight />
-                                        </div>
-
-
-
-                                        {/* Right Secondary Card — violet-tinted, "Calendar Connected" + peeking next meeting */}
+                                    {/* 2. Hero Calendar Card (upstream Support Development promo banner removed in MyCue) */}
+                                    <div className="h-[198px]">
                                         <UpcomingCalendarCard
-                                            className="md:col-span-1"
+                                            className="w-full h-full"
                                             isConnected={isCalendarConnected}
                                             // Re-fetch: the events loaded at mount were fetched before the
                                             // connection existed, so the card would stay empty until a Refresh.

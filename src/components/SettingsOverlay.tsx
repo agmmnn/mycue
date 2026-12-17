@@ -23,7 +23,6 @@ import { AIProvidersSettings, AIP_CSS, AipModelList, AipPassedCheck } from './se
 import { SpeechDictionarySettings } from './settings/SpeechDictionarySettings';
 import { RoomSpeakersSettings } from './settings/RoomSpeakersSettings';
 import { FollowMicDeviceSettings } from './settings/FollowMicDeviceSettings';
-import { PlansSettings } from './settings/PlansSettings';
 import { PhoneMirrorSettings } from './settings/PhoneMirrorSettings';
 import { RetrievalSettings } from './settings/RetrievalSettings';
 import { IntelligenceSettings } from './settings/IntelligenceSettings';
@@ -541,7 +540,7 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
     onClose,
     initialTab = 'general',
     initialTabSeq = 0,
-    initialIsPremium = null,
+    initialIsPremium: _initialIsPremium = null,
     initialHasNativelyKey = false,
     closeInstantly = false,
     onOpenModes,
@@ -571,8 +570,8 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
        not read as a section change. Keying on activeTab would play a full panel
        transition for a deep link that only moves the inner pill — and would put
        'embedding'/'reranker' outside SETTINGS_NAV_ORDER, losing the direction. */
-    const panelKey = (activeTab === 'natively-api' || activeTab === 'natively-pro')
-        ? 'plans'
+    const panelKey = (activeTab === 'plans' || activeTab === 'natively-api' || activeTab === 'natively-pro')
+        ? 'ai-providers'
         : isRetrievalTab(activeTab)
             ? 'retrieval'
             : isIntelligenceTab(activeTab)
@@ -653,15 +652,11 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
     // Sync active tab when modal opens
     useEffect(() => {
         if (isOpen && initialTab) {
-            /* Deep-link open (App.tsx openSettingsExclusive('plans') and friends)
-               lands the tab switch one render AFTER the arming effect above, so
-               `animatePanel` would be true and the panel would slide-fade on top
-               of the modal's spring-in — the exact double-motion the guard exists
-               to stop. Suppress that one transition. The `!==` matters: setting
-               this on a same-tab open would never clear and would swallow the
-               user's first real tab click. */
-            if (initialTab !== activeTab) suppressPanelAnimRef.current = true;
-            setActiveTab(initialTab);
+            const resolvedTab = (initialTab === 'plans' || initialTab === 'natively-api' || initialTab === 'natively-pro')
+                ? 'ai-providers'
+                : initialTab;
+            if (resolvedTab !== activeTab) suppressPanelAnimRef.current = true;
+            setActiveTab(resolvedTab);
             setRetrievalRequest({
                 tab: initialTab === 'reranker' ? 'reranker'
                     : initialTab === 'embedding' ? 'embedding'
@@ -2432,14 +2427,14 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
                 freeBySharing={autoAnswerAccess?.basis === 'sharing'}
                 onOpenChange={(o: boolean) => { if (!o) setStopSharingOpen(false); }}
                 onStop={stopAutoAnswerSharing}
-                onUpgrade={() => { setStopSharingOpen(false); setActiveTab('plans'); }}
+                onUpgrade={() => { setStopSharingOpen(false); setActiveTab('ai-providers'); }}
             />
             <AutoAnswerAccessDialog
                 open={autoAnswerDialog !== null}
                 proOptIn={autoAnswerDialog === 'pro'}
                 busy={autoAnswerDialogBusy}
                 onOpenChange={(o: boolean) => { if (!o) setAutoAnswerDialog(null); }}
-                onUpgrade={() => { setAutoAnswerDialog(null); setActiveTab('plans'); }}
+                onUpgrade={() => { setAutoAnswerDialog(null); setActiveTab('ai-providers'); }}
                 intro={autoAnswerDialog === 'intro'}
                 sharingOn={autoAnswerAccess?.uploads === true}
                 onTurnOn={async () => {
@@ -3552,9 +3547,6 @@ const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
                                     }}
                                     aiLangDropdownRef={aiLangDropdownRef}
                                 />
-                            )}
-                            {(activeTab === 'plans' || activeTab === 'natively-api' || activeTab === 'natively-pro') && (
-                                <PlansSettings initialIsPremium={initialIsPremium} initialHasNativelyKey={hasNativelyKey} />
                             )}
                             {activeTab === 'keybinds' && (
                                 <div className="space-y-5 animated fadeIn select-text pb-4">
