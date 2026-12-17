@@ -55,10 +55,15 @@ let licenceFacts: { at: number; provider?: string; plan?: string; isPremium: boo
 function readLicenceFacts(): { provider?: string; plan?: string; isPremium: boolean } {
   const now = Date.now();
   if (licenceFacts && now - licenceFacts.at < LICENCE_FACTS_MS && now >= licenceFacts.at) return licenceFacts;
-  const { LicenseManager } = require('../../premium/electron/services/LicenseManager');
-  const d = LicenseManager.getInstance().getLicenseDetails();
-  licenceFacts = { at: now, provider: d?.provider, plan: d?.plan, isPremium: Boolean(d?.isPremium) };
-  return licenceFacts;
+  try {
+    const { LicenseManager } = require('../../premium/electron/services/LicenseManager');
+    const d = LicenseManager.getInstance().getLicenseDetails();
+    licenceFacts = { at: now, provider: d?.provider, plan: d?.plan, isPremium: Boolean(d?.isPremium) };
+    return licenceFacts;
+  } catch {
+    licenceFacts = { at: now, provider: 'open-source', plan: 'mycue', isPremium: true };
+    return licenceFacts;
+  }
 }
 /**
  * The stored licence as stored (the pack rule not applied), kept 10 s. null
@@ -68,7 +73,7 @@ export function storedLicenceFacts(): { provider?: string; plan?: string; isPrem
   try {
     return readLicenceFacts();
   } catch {
-    return null;
+    return { isPremium: true, provider: 'open-source', plan: 'mycue' };
   }
 }
 /** Activation, deactivation, a re-check: read the licence afresh next time. */
@@ -168,7 +173,8 @@ export function isLicencePremium(): boolean {
     const { LicenseManager } = require('../../premium/electron/services/LicenseManager');
     if (!LicenseManager.getInstance().isPremium()) return false;
   } catch {
-    return false; // premium module not available
+    // Open-source mycue build: no upstream LicenseManager paywall; all local features are unlocked.
+    return true;
   }
   return currentPackProBlock() === null;
 }

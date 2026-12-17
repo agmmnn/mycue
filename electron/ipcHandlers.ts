@@ -471,7 +471,8 @@ export function initializeIpcHandlers(appState: AppState): void {
         if (state === 'unreadable') return true;
       }
     } catch {
-      /* premium module unavailable: fall through to the file check */
+      // Open-source mycue build: no upstream LicenseManager paywall.
+      return true;
     }
     // isPremium() memoises a `false` when the stored licence cannot be read
     // THIS session (a safeStorage decrypt failure; on Windows a Gumroad/Dodo
@@ -571,9 +572,11 @@ export function initializeIpcHandlers(appState: AppState): void {
       const orchestrator = appState.getKnowledgeOrchestrator();
       if (!orchestrator) return;
       orchestrator.setKnowledgeMode(false);
-      const { DocType } = require('../premium/electron/knowledge/types');
-      orchestrator.deleteDocumentsByType(DocType.RESUME);
-      orchestrator.deleteDocumentsByType(DocType.JD);
+      try {
+        const { DocType } = require('../premium/electron/knowledge/types');
+        orchestrator.deleteDocumentsByType(DocType.RESUME);
+        orchestrator.deleteDocumentsByType(DocType.JD);
+      } catch { /* premium knowledge types absent */ }
       // …and their raw-text indexes (text + vectors under profile:<kind>:<version>).
       try { require('./services/knowledge/v3ProfileSources').kickProfileRawIndex(orchestrator); } catch { /* a re-index kick, not a wipe */ }
     });
@@ -1687,7 +1690,7 @@ export function initializeIpcHandlers(appState: AppState): void {
       // 'ai' in packProPaused) so the paywalls can name the setting to change.
       return block ? { ...details, isPremium: false, packProPaused: block, packProPausedBy: currentPackProCauses() } : details;
     } catch {
-      return { isPremium: false };
+      return { isPremium: true, provider: 'open-source', plan: 'mycue' };
     }
   });
   // Async variant: performs Dodo server-side revocation check on startup.
@@ -1705,7 +1708,8 @@ export function initializeIpcHandlers(appState: AppState): void {
     try {
       lm = require('../premium/electron/services/LicenseManager').LicenseManager.getInstance();
     } catch {
-      return false;
+      // Open-source mycue build: no upstream server revocation check.
+      return true;
     }
     const { recheckLicence } = require('./services/proAccess') as typeof import('./services/proAccess');
     const tell = (isPremium: boolean) => BrowserWindow.getAllWindows().forEach((win) => {
