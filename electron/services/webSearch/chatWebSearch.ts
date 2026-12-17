@@ -146,7 +146,7 @@ export function buildWebSearchPromptBlock(
     if (intent.kind !== 'explicit') return '';
     return [
       '## WEB SEARCH',
-      'The user asked for a web search, but none is set up in Natively. Say so in one sentence: web search needs a Natively plan, or a Tavily key in Profile Intelligence › Tavily Search. Then answer from what you know and say it may be out of date.',
+      'The user asked for a web search, but none is set up in MyCue. Say so in one sentence: web search needs a Tavily key in Profile Intelligence › Tavily Search. Then answer from what you know and say it may be out of date.',
     ].join('\n');
   }
   if (hits.length === 0) {

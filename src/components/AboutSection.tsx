@@ -101,7 +101,7 @@ const WHATS_NEW: AboutItem[] = [
     { title: 'Pro on your own keys', body: 'Project Intel needs only a Pro licence, and Profile Intelligence runs on any AI provider.', Icon: KeyRound },
     { title: 'Auto Answer decides first', body: 'It decides a question is for you before it writes, so no answer starts from half a question. In Intelligence.', Icon: AutoAnswerIcon },
     { title: 'Your projects in interviews', body: 'Add your GitHub repos and answers draw on your real work. In Profile Intelligence › Project Intel.', Icon: FolderGit2 },
-    { title: 'Hidden on shared screens', body: 'In Undetectable mode, Natively hides while your screen is mirrored to a projector or TV, and comes back after.', Icon: MonitorOff },
+    { title: 'Hidden on shared screens', body: 'In Undetectable mode, MyCue hides while your screen is mirrored to a projector or TV, and comes back after.', Icon: MonitorOff },
     { title: 'Run results in page capture', body: "On HackerRank and LeetCode, the capture also includes your code's run result and errors.", Icon: SquareTerminal },
 ];
 
@@ -117,8 +117,8 @@ const HOW_IT_WORKS: AboutItem[] = [
 // The last "How it works" row points at Setup & Help. It promises a recording
 // only where Setup & Help shows one (helpContent.mjs `clips.answer`: macOS);
 // elsewhere Setup & Help opens on the answer-flow figure and its guides.
-const SEE_IT_RECORDING: AboutItem = { title: 'See it in action', body: 'A recording of Natively answering a question.', Icon: PlayCircle, go: { tab: 'help', label: 'Setup & Help' } };
-const SEE_IT_GUIDES: AboutItem = { title: 'Setup and guides', body: 'Every part of Natively, step by step.', Icon: PlayCircle, go: { tab: 'help', label: 'Setup & Help' } };
+const SEE_IT_RECORDING: AboutItem = { title: 'See it in action', body: 'A recording of MyCue answering a question.', Icon: PlayCircle, go: { tab: 'help', label: 'Setup & Help' } };
+const SEE_IT_GUIDES: AboutItem = { title: 'Setup and guides', body: 'Every part of MyCue, step by step.', Icon: PlayCircle, go: { tab: 'help', label: 'Setup & Help' } };
 
 function helpShowsRecording(): boolean {
     const platform = isMac ? 'darwin' : isWindows ? 'win32' : null;
@@ -131,7 +131,7 @@ const PRIVACY: AboutItem[] = [
     { title: 'Keys are encrypted', body: "In your OS secure storage.", Icon: Lock },
 ];
 
-const REPO_URL = 'https://github.com/Natively-AI-assistant/natively-cluely-ai-assistant';
+const REPO_URL = 'https://github.com/agmmnn/mycue';
 const DONATE_URL = 'https://buymeacoffee.com/evinjohnn';
 // The website's affiliate page (natively-website src/pages/programs/Affiliate.tsx).
 // Its join button goes to the affiliate portal (natively.affonso.io).
@@ -362,13 +362,8 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onNavigate, onOpenMo
     // follow, then report, then write, then pay — so the order reads as
     // intentional rather than as a sort. Re-measure if a label changes.
     const actions = [
-        { title: t('Star on GitHub'), body: t('Love Natively? Support us by starring the repo.'), action: actionButton(t('Star'), REPO_URL, Star, 'group-hover:text-[#E3B341]') },
-        { title: t('Telegram'), body: t('Early betas, direct help from the community, and usage tips.'), action: actionButton(t('Join'), 'https://t.me/nativelyaichat', Send, 'group-hover:text-sky-500') },
-        { title: t('LinkedIn'), body: t('Follow the climb to the top of AI note-taking assistants.'), action: actionButton(t('Follow'), 'https://www.linkedin.com/company/nativley-ai', Linkedin, 'group-hover:text-sky-600') },
+        { title: t('Star on GitHub'), body: t('Love MyCue? Support the open-source project by starring the repo.'), action: actionButton(t('Star'), REPO_URL, Star, 'group-hover:text-[#E3B341]') },
         { title: t('Report an Issue'), body: t('Found a bug? Let us know so we can fix it.'), action: actionButton(t('Report'), `${REPO_URL}/issues`, Bug, 'group-hover:text-red-500', false) },
-        { title: t('Affiliate Program'), body: t('Recommend Natively and earn a commission on every sale.'), action: actionButton(t('Affiliate'), AFFILIATE_URL, HandCoins, 'group-hover:text-emerald-500', false) },
-        { title: t('Get in Touch'), body: t('Open for professional collaborations and job offers.'), action: actionButton(t('Contact Me'), 'mailto:evin@heynatively.com', Mail, 'group-hover:text-accent-primary', false) },
-        { title: t('Support Development'), body: t('Natively is independent source-available software.'), action: actionButton(t('Support Project'), DONATE_URL, Heart, 'group-hover:text-pink-500') },
     ];
 
     // A row's glyph (neutral, the tile's own colour), and the button that takes
@@ -407,7 +402,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onNavigate, onOpenMo
                     className={isMac ? 'w-[88px] h-[88px]' : 'w-[76px] h-[76px] my-1.5'}
                     draggable={false}
                 />
-                <h2 className="mt-2 text-[22px] leading-7 font-bold tracking-[-0.02em] text-text-primary">Natively</h2>
+                <h2 className="mt-2 text-[22px] leading-7 font-bold tracking-[-0.02em] text-text-primary">MyCue</h2>
                 <div className="mt-0.5 text-xs text-text-secondary tabular-nums select-text">{versionLine}</div>
             </header>
 

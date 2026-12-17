@@ -2035,12 +2035,21 @@ export function initializeIpcHandlers(appState: AppState): void {
       return { ...answer(), success: false };
     }
   });
-  {
+  const hasPremiumLicenseManager = (() => {
+    try {
+      require('../premium/electron/services/LicenseManager');
+      return true;
+    } catch {
+      return false;
+    }
+  })();
+
+  if (hasPremiumLicenseManager) {
     proWatchTimer && clearInterval(proWatchTimer);
     proWatchTimer = setInterval(() => { reconcilePackSwitchNow(); proWatch.check(); }, PRO_WATCH_EVERY_MS);
     if (typeof (proWatchTimer as any).unref === 'function') (proWatchTimer as any).unref();
   }
-  try {
+  if (hasPremiumLicenseManager) try {
     const { startLicenceRecheck } = require('./services/licenceRecheck') as typeof import('./services/licenceRecheck');
     licenceRecheck?.stop();
     licenceRecheck = startLicenceRecheck({

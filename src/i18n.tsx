@@ -490,7 +490,10 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }, []);
 
     const t = useCallback(
-        (text: string) => (lang === 'en' ? text : (DICT[lang][text] ?? text)),
+        (text: string) => {
+            const raw = lang === 'en' ? text : (DICT[lang][text] ?? text);
+            return raw.replace(/\bNatively\b/g, 'MyCue');
+        },
         [lang],
     );
 

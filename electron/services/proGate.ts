@@ -17,7 +17,7 @@
 
 export const PRO_REQUIRED = 'pro_required' as const;
 
-export const PRO_REQUIRED_MESSAGE = 'This is part of Natively Pro. Activate a licence or start the free trial to use it.';
+export const PRO_REQUIRED_MESSAGE = 'This feature requires an active configuration in MyCue.';
 
 export function proRefusal<T extends Record<string, unknown> = Record<string, never>>(
   message: string = PRO_REQUIRED_MESSAGE,

@@ -1993,9 +1993,8 @@ export class AppState {
       else if (action === 'launcher') this.windowHelper.setWindowMode('launcher', inactive);
     });
 
-    if (process.platform === 'win32' || process.platform === 'darwin') {
-      this.cropperWindowHelper.preload();
-    }
+    // MyCue perf: defer CropperWindow creation until first screenshot crop
+    // instead of spawning an extra Chromium renderer process at boot.
 
     // Warm the local Whisper worker in the background so the first recording
     // session starts instantly instead of waiting for model load from disk.
@@ -12677,9 +12676,8 @@ if (process.env.THINKING_MATRIX === '1') {
     console.warn('[Main] screen display listeners unavailable — display-change shortcut recovery disabled:', err);
   }
 
-  // Pre-create detached overlay companion windows in background for faster first open
-  appState.settingsWindowHelper.preloadWindow()
-  appState.modelSelectorWindowHelper.preloadWindow()
+  // MyCue perf: defer detached companion windows (settings popup, model selector)
+  // until first opened instead of spawning 2 idle Chromium renderer processes at boot.
 
   // Restore Phone Mirror service if it was enabled in a previous session.
   // Failure here is non-fatal — the user can re-enable from Settings.

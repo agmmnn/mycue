@@ -598,8 +598,8 @@
     0 4px 24px rgba(0, 0, 0, 0.06),
     0 1px 4px rgba(0, 0, 0, 0.04),
     inset 0 1px 0 rgba(255, 255, 255, 1.0);
-  backdrop-filter: blur(40px) saturate(180%);
-  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
 }
 
 /* ── Meeting Interface: Liquid Glass Theme ──────────────────────────────────
@@ -2440,8 +2440,8 @@ body {
 .liquid-glass {
   background: rgba(30, 30, 30, 0.65);
   /* Restored original opacity */
-  backdrop-filter: blur(24px) saturate(140%);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 1.25rem;
   box-shadow:
@@ -6412,8 +6412,8 @@ html[data-platform="linux"][data-window="launcher"] body {
 .about-jelly-card {
   position: relative !important;
   border-radius: 24px !important;
-  backdrop-filter: blur(20px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+  backdrop-filter: blur(12px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(135%) !important;
   transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
               box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1),
               border-color 180ms cubic-bezier(0.23, 1, 0.32, 1) !important;
@@ -6860,8 +6860,8 @@ html[data-platform="linux"][data-window="launcher"] body {
 .pro-feature-card {
   position: relative !important;
   border-radius: 20px !important;
-  backdrop-filter: blur(20px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+  backdrop-filter: blur(12px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(135%) !important;
   transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1),
               box-shadow 220ms cubic-bezier(0.23, 1, 0.32, 1),
               border-color 220ms cubic-bezier(0.23, 1, 0.32, 1) !important;
@@ -11323,8 +11323,8 @@ html[data-platform="linux"][data-window="launcher"] body {
 
 /* ── API tier detail card ─────────────────────────────────────────────── */
 [data-interface-theme] .natively-api-detail-card {
-  backdrop-filter: blur(22px) saturate(165%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+  backdrop-filter: blur(14px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
 }
 [data-interface-theme] .natively-api-detail-card-standard { background: rgba(55, 98, 96, 0.72) !important; }
 [data-interface-theme] .natively-api-detail-card-pro      { background: rgba(16, 80, 138, 0.72) !important; }
@@ -11338,8 +11338,8 @@ html[data-platform="linux"][data-window="launcher"] body {
 /* ── Pro plan cards ───────────────────────────────────────────────────── */
 [data-interface-theme] .pricing-card-yearly,
 [data-interface-theme] .pricing-card-lifetime {
-  backdrop-filter: blur(22px) saturate(165%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+  backdrop-filter: blur(14px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
 }
 
 /* ── The frosted noise, on the element's own ::before ──────────────────
@@ -11673,8 +11673,8 @@ html[data-platform="linux"][data-window="launcher"] body {
     rgba(37, 20, 65, 0.575) !important;
   border: 1px solid transparent !important;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.20) !important;
-  backdrop-filter: blur(22px) saturate(165%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+  backdrop-filter: blur(14px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
   transition:
     box-shadow 180ms cubic-bezier(.37, 0, .63, 1),
     transform 180ms cubic-bezier(.37, 0, .63, 1) !important;
