@@ -46,6 +46,8 @@ test('showCropper re-fits a reused window to the current display arrangement', a
   const win = {
     bounds: { x: 0, y: 0, width: 1440, height: 900 },
     isDestroyed: () => false,
+    isVisible: () => true,
+    moveTop: () => {},
     getBounds() { return { ...this.bounds }; },
     setBounds(b) { this.bounds = { ...b }; },
     webContents: { send: () => {} },
@@ -57,6 +59,7 @@ test('showCropper re-fits a reused window to the current display arrangement', a
     destroy: () => {},
   };
   helper.cropperWindow = win;
+  helper.readyListener({ sender: win.webContents });
 
   // A second monitor appears to the LEFT of the primary after creation.
   displays = [

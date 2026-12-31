@@ -141,6 +141,8 @@ function makeWindow({ clampTo = null, initial } = {}) {
   return {
     bounds: { ...initial },
     isDestroyed: () => false,
+    isVisible: () => true,
+    moveTop: () => {},
     getBounds() { return { ...this.bounds }; },
     setBounds(b) { this.bounds = clampTo ? { ...clampTo } : { ...b }; },
     webContents: { send: () => {} },
@@ -160,6 +162,7 @@ async function runShowCropper(win) {
   // planCropperCoverage), so without this the Windows run tested that instead.
   helper.planCoverage = () => ({ bounds: { ...COMBINED }, displayId: null });
   helper.cropperWindow = win;
+  helper.readyListener({ sender: win.webContents });
   const errors = [];
   const origError = console.error;
   console.error = (...args) => { errors.push(args); };

@@ -45,6 +45,9 @@ const CROPPER_CONFIG = {
 
     /** Delay between load retries in ms */
     LOAD_RETRY_DELAY_MS: 1000,
+
+    /** Maximum time to wait for the cropper renderer to install its listeners. */
+    READY_LIMIT_MS: 3000,
 }
 
 /**
@@ -282,6 +285,20 @@ export class CropperWindowHelper {
     private isWaitingForSelection: boolean = false;
     private isDisposed: boolean = false;
     private isEscapeRegistered: boolean = false;
+    // The renderer must acknowledge that its mouse and reset listeners exist
+    // before the main process shows the reusable cropper. Without this barrier,
+    // reset-cropper can be sent during React startup and the first selection
+    // can appear to hang until the normal 30-second selection timeout.
+    private cropperReady: boolean = false;
+    private traceSequence = 0;
+    private readonly traceListener = (event: IpcMainEvent, stage: unknown) => {
+        if (event.sender !== this.cropperWindow?.webContents) return;
+        if (stage === 'mousedown' || stage === 'window-mouseup') {
+            console.log(`[CropperTrace] attempt=${this.traceSequence} renderer=${stage} waiting=${this.isWaitingForSelection}`);
+        }
+    };
+    private dragWatchdog: NodeJS.Timeout | null = null;
+    private readyWaiters = new Set<() => void>();
     // When the window was last rebuilt after losing its renderer (allowRespawn).
     private respawnHistory: number[] = [];
     // Set once the app starts quitting: a renderer going away then is the
@@ -299,11 +316,14 @@ export class CropperWindowHelper {
     private readonly cancelledListener: (event: IpcMainEvent) => void;
     private readonly displayPickedListener: (event: IpcMainEvent) => void;
     private readonly dragListener: (event: IpcMainEvent, active: unknown) => void;
+    private readonly readyListener: (event: IpcMainEvent) => void;
     private beforeQuitHandler: (() => void) | null = null;
 
     constructor() {
         // Define IPC listeners as instance methods for proper cleanup
         this.confirmedListener = (event, bounds: unknown) => {
+            console.log(`[CropperTrace] attempt=${this.traceSequence} confirm received waiting=${this.isWaitingForSelection}`);
+            if (!this.isWaitingForSelection || event.sender !== this.cropperWindow?.webContents) return;
             // Type guard: validate incoming data from renderer process
             if (!isRectangle(bounds)) {
                 console.error('[CropperWindowHelper] Invalid bounds type received:', typeof bounds);
@@ -360,7 +380,8 @@ export class CropperWindowHelper {
             this.hideOrClose();
         };
 
-        this.cancelledListener = () => {
+        this.cancelledListener = (event) => {
+            if (!this.isWaitingForSelection || event.sender !== this.cropperWindow?.webContents) return;
             this.rejectCurrentSelection(null);
             this.hideOrClose();
         };
@@ -368,7 +389,8 @@ export class CropperWindowHelper {
         // A click without a drag captures the whole screen it was on. The mouse
         // position is read here rather than taken from the page, whose window
         // coordinates are not desktop coordinates on every layout.
-        this.displayPickedListener = () => {
+        this.displayPickedListener = (event) => {
+            if (event.sender !== this.cropperWindow?.webContents) return;
             if (!this.isWaitingForSelection) return;
             const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
             const bounds = { ...display.bounds };
@@ -383,8 +405,29 @@ export class CropperWindowHelper {
             this.hideOrClose();
         };
 
-        this.dragListener = (_event, active) => {
+        this.dragListener = (event, active) => {
+            if (!this.isWaitingForSelection || event.sender !== this.cropperWindow?.webContents) return;
+            if (this.isDragging !== (active === true)) {
+                console.log(`[CropperTrace] attempt=${this.traceSequence} drag=${active === true}`);
+            }
             this.isDragging = active === true;
+            if (this.dragWatchdog) clearTimeout(this.dragWatchdog);
+            this.dragWatchdog = this.isDragging ? setTimeout(() => {
+                this.dragWatchdog = null;
+                console.warn('[CropperWindowHelper] drag stalled; cancelling selection');
+                this.rejectCurrentSelection(new Error('Cropper drag timeout'));
+                this.hideOrClose();
+            }, 3000) : null;
+        };
+
+        this.readyListener = (event) => {
+            const win = this.cropperWindow;
+            if (!win || win.isDestroyed() || event.sender !== win.webContents) return;
+            this.cropperReady = true;
+            console.log(`[CropperTrace] attempt=${this.traceSequence} renderer-ready`);
+            const waiters = [...this.readyWaiters];
+            this.readyWaiters.clear();
+            for (const waiter of waiters) waiter();
         };
 
         // Setup IPC listeners for cropper actions
@@ -392,6 +435,8 @@ export class CropperWindowHelper {
         ipcMain.on('cropper-cancelled', this.cancelledListener);
         ipcMain.on('cropper-display-picked', this.displayPickedListener);
         ipcMain.on('cropper-drag', this.dragListener);
+        ipcMain.on('cropper-ready', this.readyListener);
+        ipcMain.on('cropper-trace', this.traceListener);
 
         // Fallback cleanup: if app quits before dispose() is called, clean up IPC listeners
         // Store reference so we can remove it if dispose() is called first
@@ -404,6 +449,8 @@ export class CropperWindowHelper {
                 ipcMain.removeListener('cropper-cancelled', this.cancelledListener);
                 ipcMain.removeListener('cropper-display-picked', this.displayPickedListener);
                 ipcMain.removeListener('cropper-drag', this.dragListener);
+                ipcMain.removeListener('cropper-ready', this.readyListener);
+                ipcMain.removeListener('cropper-trace', this.traceListener);
                 this.stopFollowingCursor();
             }
         };
@@ -600,6 +647,8 @@ export class CropperWindowHelper {
      * @throws Error if another selection is already in progress
      */
     public async showCropper(timeout = 30000): Promise<Electron.Rectangle | null> {
+        this.traceSequence++;
+        console.log(`[CropperTrace] attempt=${this.traceSequence} show ready=${this.cropperReady} waiting=${this.isWaitingForSelection}`);
         if (this.isDisposed) {
             console.warn('[CropperWindowHelper] Cannot show cropper: instance has been disposed');
             return null;
@@ -616,6 +665,7 @@ export class CropperWindowHelper {
         return new Promise((resolve, reject) => {
             // Set up selection timeout
             this.selectionTimeout = setTimeout(() => {
+                console.warn(`[CropperTrace] attempt=${this.traceSequence} selection-timeout ready=${this.cropperReady} dragging=${this.isDragging} visible=${this.cropperWindow?.isVisible()}`);
                 this.selectionTimeout = null;
                 this.rejectCurrentSelection(new Error('Selection timeout'));
                 this.hideOrClose();
@@ -630,7 +680,10 @@ export class CropperWindowHelper {
                 resolve(bounds);
             };
 
-            if (this.cropperWindow && !this.cropperWindow.isDestroyed()) {
+            const beginWhenReady = () => {
+                if (!this.isWaitingForSelection) return;
+                console.log(`[CropperTrace] attempt=${this.traceSequence} begin-selection`);
+                this.isDragging = false;
                 // F-113: the window was sized to the combined display bounds
                 // at CREATION (app startup) and reused forever — no display
                 // change listener exists anywhere. After a monitor plug/unplug
@@ -640,16 +693,41 @@ export class CropperWindowHelper {
                 // valid selections were silently rejected. Re-fit on every
                 // show; the confirm listener reads getBounds() fresh, so the
                 // mapping is correct once the window matches reality.
-                this.isDragging = false;
                 this.fitToCoverage('show:refit');
                 this.sendReset();
                 this.applyOpacityShield();
                 if (this.coveredDisplayId !== null) this.startFollowingCursor();
-            } else {
-                // Window doesn't exist yet — createWindow will call applyOpacityShield
-                // via ready-to-show once the URL finishes loading.
+            };
+
+            if (!this.cropperWindow || this.cropperWindow.isDestroyed()) {
+                this.cropperReady = false;
                 this.createWindow(true);
             }
+
+            if (this.cropperReady) {
+                beginWhenReady();
+                return;
+            }
+
+            const selection = this.resolvePromise;
+            let readyTimer: NodeJS.Timeout | null = null;
+            const waiter = () => {
+                if (readyTimer) {
+                    clearTimeout(readyTimer);
+                    readyTimer = null;
+                }
+                this.readyWaiters.delete(waiter);
+                if (this.resolvePromise === selection) beginWhenReady();
+            };
+            this.readyWaiters.add(waiter);
+            readyTimer = setTimeout(() => {
+                readyTimer = null;
+                this.readyWaiters.delete(waiter);
+                if (this.resolvePromise !== selection) return;
+                console.warn(`[CropperWindowHelper] cropper renderer did not become ready within ${CROPPER_CONFIG.READY_LIMIT_MS} ms`);
+                this.rejectCurrentSelection(new Error('Cropper renderer readiness timeout'));
+                this.hideOrClose();
+            }, CROPPER_CONFIG.READY_LIMIT_MS);
         });
     }
 
@@ -679,6 +757,7 @@ export class CropperWindowHelper {
     /** Clears the page's selection and places the hint on the screen under the mouse. */
     private sendReset(): void {
         if (!this.cropperWindow || this.cropperWindow.isDestroyed()) return;
+        console.log(`[CropperTrace] attempt=${this.traceSequence} reset-sent`);
         const hudPosition = hudPositionFor(screen.getAllDisplays(), screen.getCursorScreenPoint(), this.cropperWindow.getBounds());
         this.cropperWindow.webContents.send('reset-cropper', { hudPosition });
     }
@@ -749,6 +828,7 @@ export class CropperWindowHelper {
             this.opacityTimeout = setTimeout(() => {
                 if (this.cropperWindow && !this.cropperWindow.isDestroyed() && !this.isDisposed) {
                     this.cropperWindow.setOpacity(1);
+                    console.log(`[CropperTrace] attempt=${this.traceSequence} opacity-visible visible=${this.cropperWindow.isVisible()}`);
                     // Issue #518: Do NOT call focus() on Windows! Calling focus()
                     // deactivates the user's foreground app and emits blur/focus events.
                 }
@@ -845,6 +925,7 @@ export class CropperWindowHelper {
         const win = new BrowserWindow(windowSettings)
         require('./preloadBridgeGuard').attachPreloadBridgeGuard(win, 'cropper')
         this.cropperWindow = win
+        this.cropperReady = false;
         // main.ts does not reload this window when its renderer dies, and a
         // window with a dead renderer is not destroyed, so every later area
         // screenshot would show it again: a full-display window nobody can
@@ -888,7 +969,7 @@ export class CropperWindowHelper {
         }
 
         // Load URL with retry mechanism
-        this.loadCropperUrlWithRetry().catch(err => {
+        this.loadCropperUrlWithRetry(win).catch(err => {
             console.error('[CropperWindowHelper] Failed to load cropper:', err);
         });
 
@@ -910,17 +991,18 @@ export class CropperWindowHelper {
                     console.error('[CropperWindowHelper] applyStealthToWindow failed:', e);
                 }
             }
-            if (showImmediately) {
-                this.applyOpacityShield();
-            }
+            // Selection begins only after the renderer sends cropper-ready.
+            // Showing here would race React's listener installation.
         })
 
-        // ROUND 3 FIX (#1): stop the stealth tap when Cropper shows so the
-        // user's selection-area drag/keystrokes (Esc to cancel, etc.) reach
-        // the cropper, not the overlay's hidden chat input. Same rationale
-        // as Settings + Model Selector.
+        // Do not stop the Windows native stealth tap from the cropper's show
+        // event. On Windows that native teardown can raise a breakpoint inside
+        // the packaged native module and terminate the app while the cropper
+        // is opening. Escape is already handled by the temporary global
+        // shortcut and before-input-event listener. macOS keeps the existing
+        // behavior because its tap has different lifecycle semantics.
         this.cropperWindow.on('show', () => {
-            if (process.platform !== 'darwin' && process.platform !== 'win32') return;
+            if (process.platform !== 'darwin') return;
             try {
                 // eslint-disable-next-line @typescript-eslint/no-var-requires
                 const { StealthKeyboardManager } = require('./services/StealthKeyboardManager');
@@ -954,15 +1036,17 @@ export class CropperWindowHelper {
      * Loads the cropper URL with retry mechanism.
      * Retries up to MAX_LOAD_RETRIES times with exponential backoff.
      */
-    private async loadCropperUrlWithRetry(): Promise<void> {
+    private async loadCropperUrlWithRetry(win: BrowserWindow): Promise<void> {
         const cropperUrl = `${startUrl}?window=cropper`;
         
         for (let attempt = 1; attempt <= CROPPER_CONFIG.MAX_LOAD_RETRIES; attempt++) {
+            if (win.isDestroyed() || this.cropperWindow !== win) return;
             try {
-                await this.cropperWindow!.loadURL(cropperUrl);
+                await win.loadURL(cropperUrl);
                 console.log(`[CropperWindowHelper] URL loaded successfully (attempt ${attempt})`);
                 return;
             } catch (error) {
+                if (win.isDestroyed() || this.cropperWindow !== win) return;
                 console.error(`[CropperWindowHelper] Failed to load URL (attempt ${attempt}/${CROPPER_CONFIG.MAX_LOAD_RETRIES}):`, error);
                 
                 if (attempt === CROPPER_CONFIG.MAX_LOAD_RETRIES) {
@@ -981,19 +1065,30 @@ export class CropperWindowHelper {
     }
 
     private hideOrClose(): void {
+        console.log(`[CropperTrace] attempt=${this.traceSequence} hide-or-close`);
         this.unregisterEscapeShortcut();
+        this.isDragging = false;
+        if (this.dragWatchdog) {
+            clearTimeout(this.dragWatchdog);
+            this.dragWatchdog = null;
+        }
+        if (this.opacityTimeout) {
+            clearTimeout(this.opacityTimeout);
+            this.opacityTimeout = null;
+        }
         if (this.cropperWindow && !this.cropperWindow.isDestroyed() && !this.isDisposed) {
-            if (process.platform === 'linux') {
+            if (process.platform === 'win32') {
+                // A fresh Windows window gets a fresh native hit-test surface.
+                // Reusing the hidden transparent window can leave later picks inert.
+                const win = this.cropperWindow;
+                this.cropperWindow = null;
+                this.cropperReady = false;
+                win.destroy();
+            } else if (process.platform === 'linux') {
                 // Linux: close and recreate each time (no preload strategy on Linux)
                 this.cropperWindow.close();
             } else {
-                // Windows & macOS: hide and reuse to avoid cold-start on next call.
-                // Windows: reset opacity to 0 first so the opacity-shield sequence
-                // works correctly on next show (DWM needs window "invisible" before
-                // setContentProtection is applied).
-                if (process.platform === 'win32') {
-                    this.cropperWindow.setOpacity(0);
-                }
+                // macOS can reuse the hidden window.
                 this.cropperWindow.hide();
             }
         }
@@ -1072,6 +1167,8 @@ export class CropperWindowHelper {
         ipcMain.removeListener('cropper-cancelled', this.cancelledListener);
         ipcMain.removeListener('cropper-display-picked', this.displayPickedListener);
         ipcMain.removeListener('cropper-drag', this.dragListener);
+        ipcMain.removeListener('cropper-ready', this.readyListener);
+        ipcMain.removeListener('cropper-trace', this.traceListener);
         this.stopFollowingCursor();
         console.log('[CropperWindowHelper] IPC listeners removed');
 

@@ -5818,6 +5818,10 @@ export const AIProvidersSettings: React.FC<AIProvidersSettingsProps> = ({
                                 savingStatus={!!savingStatus[id]}
                                 savedStatus={!!savedStatus[id]}
                                 onPreferredModelChange={(model) => setPreferredModels(prev => ({ ...prev, [id]: model }))}
+                                onModelsFetched={(models) => {
+                                    setCloudFetchedModels(prev => ({ ...prev, [id]: models }));
+                                    setCloudFetchedAt(prev => ({ ...prev, [id]: Date.now() }));
+                                }}
                                 extraControls={id !== 'fluxion' || !hasStoredKey.fluxion ? undefined : (
                                     /* One muted line, not a label + two buttons + a hint.
                                        The protocol is DETECTED from the key's group on save

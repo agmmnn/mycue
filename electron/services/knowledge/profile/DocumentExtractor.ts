@@ -50,6 +50,57 @@ function parseJsonObject(raw: string): Record<string, any> | null {
   }
 }
 
+/** A résumé upload must contain at least one usable candidate fact. */
+export function resumeFactsAreUsable(value: Partial<StructuredResume> | null | undefined): boolean {
+  if (!value) return false;
+  const identity = value.identity ?? {};
+  const skillsCount = Array.isArray(value.skills)
+    ? value.skills.length
+    : value.skills && typeof value.skills === 'object'
+      ? Object.values(value.skills).reduce((count, group) => count + (Array.isArray(group) ? group.length : 0), 0)
+      : 0;
+  return Boolean(
+    identity.name?.trim() ||
+    identity.email?.trim() ||
+    value.summary?.trim() ||
+    value.experience?.length ||
+    value.projects?.length ||
+    skillsCount ||
+    value.education?.length,
+  );
+}
+
+/** Prevent a job description from being silently stored as a résumé. */
+export function looksLikeJobDescription(rawText: string): boolean {
+  const text = rawText.toLowerCase();
+  const jobSignals = [
+    'job description',
+    'position overview',
+    'responsibilities',
+    'qualifications',
+    'requirements',
+    'preferred qualifications',
+    'role focus',
+  ].filter((signal) => text.includes(signal)).length;
+  const resumeSignals = ['linkedin.com', 'github.com', 'education', 'professional experience', 'projects'].filter(
+    (signal) => text.includes(signal),
+  ).length;
+  return jobSignals >= 2 && jobSignals > resumeSignals;
+}
+
+/** A résumé parser result must contain facts before it is accepted as LLM output. */
+export function jdFactsAreUsable(value: Partial<StructuredJD> | null | undefined): boolean {
+  if (!value) return false;
+  return Boolean(
+    value.title?.trim() ||
+    value.summary?.trim() ||
+    value.requirements?.length ||
+    value.responsibilities?.length ||
+    value.technologies?.length ||
+    value.keywords?.length,
+  );
+}
+
 export function extractResumeHeuristic(rawText: string): StructuredResume {
   const lines = rawText
     .split(/\r?\n/)
@@ -112,6 +163,10 @@ export async function extractStructuredResume(
   rawText: string,
   generateFn: GenerateContentFn | null,
 ): Promise<StructuredResume> {
+  if (looksLikeJobDescription(rawText)) {
+    throw new Error('This file looks like a job description, not a résumé. Please choose the résumé file.');
+  }
+
   if (generateFn) {
     try {
       const prompt = [
@@ -123,9 +178,10 @@ export async function extractStructuredResume(
       ].join('\n');
       const raw = await generateFn([{ text: prompt }]);
       const parsed = parseJsonObject(raw);
-      if (parsed) {
+      if (parsed && resumeFactsAreUsable(parsed as StructuredResume)) {
         return { ...(parsed as StructuredResume), _extraction_mode: 'llm' };
       }
+      console.warn('[DocumentExtractor] LLM resume extraction returned no usable facts; using heuristic fallback.');
     } catch (err: any) {
       console.warn('[DocumentExtractor] LLM resume extraction fell back to heuristic:', err?.message ?? err);
     }
@@ -148,9 +204,10 @@ export async function extractStructuredJd(
       ].join('\n');
       const raw = await generateFn([{ text: prompt }]);
       const parsed = parseJsonObject(raw);
-      if (parsed) {
+      if (parsed && jdFactsAreUsable(parsed as StructuredJD)) {
         return { ...(parsed as StructuredJD), _extraction_mode: 'llm' };
       }
+      console.warn('[DocumentExtractor] LLM JD extraction returned no usable facts; using heuristic fallback.');
     } catch (err: any) {
       console.warn('[DocumentExtractor] LLM JD extraction fell back to heuristic:', err?.message ?? err);
     }

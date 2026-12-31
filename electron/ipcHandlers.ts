@@ -16959,19 +16959,30 @@ export function initializeIpcHandlers(appState: AppState): void {
           );
         }
         else if (provider === 'nvidia_nim') {
-          // THE QUESTION THIS PROBE ANSWERS IS "was the key accepted?", not "did
-          // this model answer?". Getting that backwards is what broke it twice:
-          // first the pinned meta/llama-3.1-8b-instruct was retired (410) and
-          // reported as a bad key, then a live-looking replacement returned 404
-          // "Model not found" and was reported as a bad key too — even though
-          // NVIDIA only reaches a 404 AFTER authenticating, so that 404 was
-          // proof the key worked. See llm/nvidiaNimModels.ts for the full
-          // response matrix; the classifier owns the mapping.
-          const { NVIDIA_NIM_TEST_MODEL_LADDER, classifyNvidiaNimProbeError } =
+          // Do not pin a test model here. NVIDIA retires model ids regularly,
+          // and a dead probe model must never make a valid key look invalid.
+          // Discover the current catalogue first, then probe the saved default
+          // followed by current catalogue entries with a tiny completion.
+          // GET /v1/models alone is not sufficient: NVIDIA can return 200 for
+          // an invalid key, so the authenticated chat probe remains necessary.
+          const { fetchProviderModels } = require('./utils/modelFetcher') as typeof import('./utils/modelFetcher');
+          const { classifyNvidiaNimProbeError, isNvidiaNimRetiredModelId } =
             require('./llm/nvidiaNimModels') as typeof import('./llm/nvidiaNimModels');
+          const { CredentialsManager } = require('./services/CredentialsManager');
+          const savedModel = CredentialsManager.getInstance().getPreferredModel?.('nvidia_nim') || '';
+          const catalogue = await fetchProviderModels('nvidia_nim', apiKey);
+          const candidates = [
+            savedModel,
+            ...catalogue.map((model: { id: string }) => model.id),
+          ]
+            .filter((id, index, all) => id && all.indexOf(id) === index)
+            .filter((id) => !isNvidiaNimRetiredModelId(id))
+            .slice(0, 8);
+
           let lastNvidiaError: any = null;
           let nvidiaKeyAccepted = false;
-          for (const candidate of NVIDIA_NIM_TEST_MODEL_LADDER) {
+          for (const candidateId of candidates) {
+            const candidate = candidateId.replace(/^nvidia_nim\//, '');
             try {
               response = await axios.post('https://integrate.api.nvidia.com/v1/chat/completions', {
                 model: candidate, messages: [{ role: 'user', content: 'Hello' }], max_tokens: 10,
@@ -16997,16 +17008,11 @@ export function initializeIpcHandlers(appState: AppState): void {
               break;
             }
           }
-          if (lastNvidiaError && classifyNvidiaNimProbeError(lastNvidiaError) === 'try-next') {
-            // Every rung was retired. 410 is pre-auth, so we learned NOTHING
-            // about the key — and rethrowing would show the user "the model
-            // 'mistralai/…' has reached its end of life", naming a model they
-            // never chose in a dialog asking about their key. Say what is
-            // actually true instead.
-            console.error(`[IPC] NVIDIA NIM test: every candidate is retired (${NVIDIA_NIM_TEST_MODEL_LADDER.join(', ')})`);
+          if (!candidates.length || (lastNvidiaError && classifyNvidiaNimProbeError(lastNvidiaError) === 'try-next')) {
+            console.error('[IPC] NVIDIA NIM test: no current catalogue model could be probed');
             return {
               success: false,
-              error: 'Could not verify the key: every model this test uses has been retired by NVIDIA. Update Natively, or pick a model from Refresh and try it directly.',
+              error: 'Could not verify the key because NVIDIA did not provide a currently probeable chat model. Refresh the model list and try again.',
             };
           }
           if (lastNvidiaError) throw lastNvidiaError;
@@ -17066,7 +17072,10 @@ export function initializeIpcHandlers(appState: AppState): void {
           });
         }
 
-        if (response && (response.status === 200 || response.status === 201)) {
+        // NVIDIA may answer a chat probe with 202 while the invocation is
+        // pending. That is still an authenticated, accepted request; treating
+        // it as failure made valid NVIDIA keys show "Error" intermittently.
+        if (response && (response.status === 200 || response.status === 201 || response.status === 202)) {
           return { success: true };
         } else {
           return { success: false, error: 'Request failed with status ' + response?.status };

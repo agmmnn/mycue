@@ -206,13 +206,13 @@ export const STANDARD_CLOUD_MODELS: Record<string, {
  * Providers whose FETCHED catalogue replaces the presets once one exists,
  * instead of only adding to them in Settings.
  *
- * Only for a gateway whose catalogue is small and scoped to the key, so the
- * fetched list is exactly what the key can call: it cannot flood the overlay
- * picker the way NVIDIA's 80 or OpenRouter's 444 would (see
- * ModelPickerIgnoresFetchedCatalogue2026_10_14), and a preset it no longer
- * lists is a model that 503s. AgentRouter is that case.
+ * AgentRouter's fetched list is scoped to the key. NVIDIA NIM is included too,
+ * but for a different reason: its preset ids are frequently retired, so the
+ * account's refreshed catalogue must replace them in Settings. NVIDIA's larger
+ * catalogue stays in the searchable Settings list and is never copied into the
+ * compact overlay picker.
  */
-export const LIVE_CATALOGUE_PROVIDERS: ReadonlySet<string> = new Set(['agentrouter']);
+export const LIVE_CATALOGUE_PROVIDERS: ReadonlySet<string> = new Set(['agentrouter', 'nvidia_nim']);
 
 /**
  * A display name for an AgentRouter catalogue id the presets do not name:

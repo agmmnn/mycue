@@ -10190,11 +10190,14 @@ export class AppState {
     }
 
     if (this.screenshotCaptureInProgress) {
+      console.warn(`[ScreenshotTrace] rejected kind=${captureKind} capture busy`);
       throw new Error("Screenshot capture already in progress");
     }
 
     const session = this.createScreenshotCaptureSession(captureKind, restoreFocus);
     this.screenshotCaptureInProgress = true;
+    const captureStarted = Date.now();
+    console.log(`[ScreenshotTrace] start kind=${captureKind}`);
     // The phone mirror's Show / Hide button ignores this hide, and a tap
     // during it waits for the restore (#667).
     this.phoneVisibility?.holdStart();
@@ -10211,6 +10214,7 @@ export class AppState {
       await new Promise(resolve => setTimeout(resolve, process.platform === 'darwin' ? 80 : 40));
       return await capture(session);
     } finally {
+      console.log(`[ScreenshotTrace] cleanup kind=${captureKind} elapsedMs=${Date.now() - captureStarted}`);
       try {
         this.restoreWindowsAfterScreenshot(session);
       } finally {

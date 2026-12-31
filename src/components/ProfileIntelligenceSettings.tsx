@@ -2682,7 +2682,7 @@ export function ProfileIntelligenceSettings({
                     <div style={{ display: 'grid', gridTemplateColumns: '13px 1fr 100px 20px', alignItems: 'center', gap: 8, padding: '8px 12px', background: 'var(--pi-btn-bg)', border: '1px solid var(--pi-btn-border)', borderRadius: 'var(--pi-r-md)' }}>
                         <FileText size={13} style={{ color: 'var(--pi-secondary)', flexShrink: 0 }} />
                         <span style={{ fontSize: 12, color: 'var(--pi-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {profileData?.identity?.name || 'Resume.pdf'}
+                            {profileData?.identity?.name || profileData?.resumeFileName || 'Resume'}
                         </span>
                         <PIIndexBadge status={profileUploadStatus} />
                         <button
@@ -2908,6 +2908,7 @@ export function ProfileIntelligenceSettings({
         // "Your profile" section is visible (and explainable) the moment the
         // user opens the tab, even before a resume is uploaded.
         const hasProfile = profileStatus.hasProfile;
+        const identity = profileData?.identity;
 
         // ── Data (all optional; guard every access) ──
         const experienceCount: number = profileData?.experienceCount ?? 0;
@@ -3017,6 +3018,16 @@ export function ProfileIntelligenceSettings({
                     cards while still rendering the section header. */}
                 {hasProfile && (
                 <>
+                {(identity?.name || identity?.summary) && (
+                    <div className="pi-section-card">
+                        {identity.name && <h4 className="pi-section-header-label">{identity.name}</h4>}
+                        {identity.summary && <p className="pi-empty-text">{identity.summary}</p>}
+                    </div>
+                )}
+                {!identity?.name && !identity?.summary && !experience.length && !skillsFlat.length &&
+                    !hasCategorizedSkills && !projects.length && !education.length && (
+                        <p className="pi-empty-text">No profile details are available. Open Identity to check your résumé.</p>
+                )}
                 {/* Quiet notice — only when the resume was read without AI */}
                 {profileStatus.extractionMode === 'heuristic' && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24, padding: '10px 12px', borderRadius: 'var(--pi-r-md)', border: '1px solid rgba(245,158,11,0.20)', background: 'rgba(245,158,11,0.06)' }}>
@@ -3162,7 +3173,7 @@ export function ProfileIntelligenceSettings({
                             {education.map((ed, i) => {
                                 const primary = [ed?.degree, ed?.field ? `in ${ed.field}` : '']
                                     .filter(Boolean).join(' ');
-                                const end = fmtDate(ed?.end_date);
+                                const end = fmtDate(ed?.end_date ?? ed?.graduation_year);
                                 if (!primary && !ed?.institution && !end) return null;
                                 return (
                                     <div key={i} className="pi-list-item" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>

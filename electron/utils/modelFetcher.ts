@@ -22,6 +22,7 @@ import {
 } from '../llm/opencode/catalog';
 import type { OpencodeGoAccess, OpencodeModelMeta } from '../llm/opencode/types';
 import { probeOpencodeGoAccess } from '../llm/opencode/probe';
+import { isNvidiaNimRetiredModelId } from '../llm/nvidiaNimModels';
 
 export interface ProviderModel {
     id: string;
@@ -252,7 +253,7 @@ async function fetchNvidiaNimModels(apiKey: string): Promise<ProviderModel[]> {
     // for an app release. Non-chat entries may be rejected by chat/completions,
     // but they remain visible exactly as NVIDIA reports them.
     return (response.data?.data || [])
-        .filter((m: any) => m?.id)
+        .filter((m: any) => m?.id && !isNvidiaNimRetiredModelId(`nvidia_nim/${m.id}`))
         .map((m: any) => ({ id: `nvidia_nim/${m.id}`, label: m.id }))
         .sort((a: ProviderModel, b: ProviderModel) => a.label.localeCompare(b.label));
 }

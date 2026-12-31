@@ -56,6 +56,8 @@ interface ProviderCardProps {
     keyPlaceholder: string;
     keyUrl: string;
     onPreferredModelChange?: (modelId: string) => void;
+    /** Mirrors a successful provider refresh into the mounted settings panel. */
+    onModelsFetched?: (models: FetchedModel[]) => void;
     /**
      * Provider-specific settings rendered between the key row and the Test row.
      * Exists for exactly one provider: Fluxion needs a wire-protocol choice
@@ -99,6 +101,7 @@ export const ProviderCard: React.FC<ProviderCardProps> = ({
     keyPlaceholder,
     keyUrl,
     onPreferredModelChange,
+    onModelsFetched,
     extraControls,
 }) => {
     const t = useT();
@@ -144,6 +147,7 @@ export const ProviderCard: React.FC<ProviderCardProps> = ({
             const result = await window.electronAPI?.fetchProviderModels(providerId, keyToUse);
 
             if (result?.success && result.models) {
+                onModelsFetched?.(result.models);
                 // If we have a preferred model that exists in the list, keep it; otherwise auto-select first
                 // Only adopt a default when the provider has none at all. Previously
                 // this fired whenever the current default was absent from the returned

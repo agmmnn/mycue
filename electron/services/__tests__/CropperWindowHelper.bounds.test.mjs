@@ -71,6 +71,8 @@ function makeFakeElectron(displays) {
 function makeFakeCropperWindow(bounds) {
   return {
     isDestroyed: () => false,
+    isVisible: () => true,
+    moveTop: () => {},
     // dispose() destroys the window directly since the F-112 fix (the old
     // closeWindow() call no-op'd on its own isDisposed guard).
     destroy: () => {},
@@ -160,11 +162,15 @@ async function driveSelection({ cropperBounds, localBounds, skipShowCropper = fa
     assert.ok(confirmedListeners && confirmedListeners.size === 1,
       'CropperWindowHelper must register exactly one cropper-confirmed listener');
     const confirmedListener = [...confirmedListeners][0];
+    const sender = helper.cropperWindow?.webContents;
+    if (sender) {
+      for (const listener of ipcHandlers.get('cropper-ready') ?? []) listener({ sender });
+    }
 
     if (skipShowCropper) {
       // Caller wants to drive the listener with no showCropper arming. The
       // listener must reject on its own (window missing).
-      confirmedListener({}, localBounds);
+      confirmedListener({ sender }, localBounds);
       return null;
     }
 
@@ -173,7 +179,7 @@ async function driveSelection({ cropperBounds, localBounds, skipShowCropper = fa
 
     // Renderer synthesizes payload from mouse coords (CSS pixels, local to
     // the cropper window). Drive the listener directly.
-    confirmedListener({}, localBounds);
+    confirmedListener({ sender }, localBounds);
 
     return await selectionPromise;
   } finally {

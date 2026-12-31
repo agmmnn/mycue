@@ -35,10 +35,6 @@ const Cropper: React.FC = () => {
 
     const MIN_SELECTION_SIZE = 5;
 
-    // Keep refs in sync with state (needed for window-level mouseup handler)
-    useEffect(() => { startPosRef.current = startPos; }, [startPos]);
-    useEffect(() => { currentPosRef.current = currentPos; }, [currentPos]);
-
     // Theme detection
     useEffect(() => {
         const detectTheme = () => {
@@ -92,6 +88,8 @@ const Cropper: React.FC = () => {
 
         // IPC: listen for main-process reset signal
         const cleanupIpc = (window as any).electronAPI.onResetCropper((data: { hudPosition: { x: number; y: number } }) => {
+            startPosRef.current = null;
+            currentPosRef.current = null;
             setStartPos(null);
             setCurrentPos(null);
             const halfWidth = hudWidthRef.current / 2;
@@ -112,8 +110,15 @@ const Cropper: React.FC = () => {
 
         // Window-level mouseup: fires even if cursor left the component bounds mid-drag.
         // This prevents the drag from staying "stuck" if the user releases outside.
-        const handleWindowMouseUp = () => {
-            commitSelection(startPosRef.current, currentPosRef.current);
+        const handleWindowMouseUp = (event: MouseEvent) => {
+            (window as any).electronAPI.cropperTrace?.('window-mouseup');
+            if (event.button !== 0 || !startPosRef.current) return;
+            const start = startPosRef.current;
+            startPosRef.current = null;
+            currentPosRef.current = null;
+            commitSelection(start, { x: event.clientX, y: event.clientY });
+            setStartPos(null);
+            setCurrentPos(null);
         };
 
         const handleResize = () => setViewport({ width: window.innerWidth, height: window.innerHeight });
@@ -121,6 +126,7 @@ const Cropper: React.FC = () => {
         window.addEventListener('keydown', handleKeyDown);
         window.addEventListener('mouseup', handleWindowMouseUp);
         window.addEventListener('resize', handleResize);
+        (window as any).electronAPI.cropperReady?.();
 
         return () => {
             window.removeEventListener('keydown', handleKeyDown);
@@ -132,15 +138,23 @@ const Cropper: React.FC = () => {
     }, [commitSelection]);
 
     const handleMouseDown = (e: React.MouseEvent) => {
+        (window as any).electronAPI.cropperTrace?.('mousedown');
+        if (e.button !== 0) return;
         e.preventDefault(); // prevent text selection
         (window as any).electronAPI.cropperDrag?.(true);
-        setStartPos({ x: e.clientX, y: e.clientY });
-        setCurrentPos({ x: e.clientX, y: e.clientY });
+        const point = { x: e.clientX, y: e.clientY };
+        startPosRef.current = point;
+        currentPosRef.current = point;
+        setStartPos(point);
+        setCurrentPos(point);
     };
 
     const handleMouseMove = (e: React.MouseEvent) => {
-        if (startPos) {
-            setCurrentPos({ x: e.clientX, y: e.clientY });
+        if (startPosRef.current) {
+            (window as any).electronAPI.cropperDrag?.(true);
+            const point = { x: e.clientX, y: e.clientY };
+            currentPosRef.current = point;
+            setCurrentPos(point);
         }
     };
 

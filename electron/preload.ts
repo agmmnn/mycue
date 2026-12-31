@@ -3863,6 +3863,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   cropperCancelled: () => ipcRenderer.send('cropper-cancelled'),
   cropperPickDisplay: () => ipcRenderer.send('cropper-display-picked'),
   cropperDrag: (active: boolean) => ipcRenderer.send('cropper-drag', active === true),
+  cropperReady: () => ipcRenderer.send('cropper-ready'),
+  cropperTrace: (stage: string) => ipcRenderer.send('cropper-trace', stage),
   /** Launcher only: the boot reveal animation has fully landed. */
   notifyLauncherRevealComplete: () => ipcRenderer.send('launcher:reveal-complete'),
   onResetCropper: (callback: (data: { hudPosition: { x: number; y: number } }) => void) => {

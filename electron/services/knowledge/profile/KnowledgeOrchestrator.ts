@@ -8,7 +8,13 @@
 import path from 'node:path';
 import type { KnowledgeOrchestratorBoundary, PromptAssemblyResult, SearchProvider } from '../../../premium/contracts';
 import { CompanyResearchEngine } from './CompanyResearchEngine';
-import { extractStructuredJd, extractStructuredResume, readDocumentText } from './DocumentExtractor';
+import {
+  extractStructuredJd,
+  extractStructuredResume,
+  jdFactsAreUsable,
+  readDocumentText,
+  resumeFactsAreUsable,
+} from './DocumentExtractor';
 import type { KnowledgeDatabaseManager } from './KnowledgeDatabaseManager';
 import { NegotiationConversationTracker, textHasCompEvidence } from './NegotiationConversationTracker';
 import { RoleInsightService } from './RoleInsightService';
@@ -18,6 +24,8 @@ import {
   type GenerateContentFn,
   type NegotiationScript,
   type ProfileDocumentRecord,
+  type ResumeExperience,
+  type StructuredResume,
 } from './types';
 
 const INTRO_QUESTION_RE =
@@ -132,9 +140,12 @@ export class KnowledgeOrchestrator implements KnowledgeOrchestratorBoundary {
 
   public getStatus() {
     this.reloadActiveDocs();
+    const resume: StructuredResume | null = this.activeResume?.structured_data ?? null;
+    const isActive = this.isKnowledgeMode();
     return {
       knowledgeMode: this.knowledgeModeEnabled,
-      isActive: this.isKnowledgeMode(),
+      isActive,
+      activeMode: isActive,
       hasProfile: Boolean(this.activeResume),
       hasResume: Boolean(this.activeResume),
       hasActiveJD: Boolean(this.activeJD),
@@ -142,18 +153,51 @@ export class KnowledgeOrchestrator implements KnowledgeOrchestratorBoundary {
       jdFileName: this.activeJD?.file_name ?? null,
       resumeUpdatedAt: this.activeResume?.updated_at ?? null,
       jdUpdatedAt: this.activeJD?.updated_at ?? null,
+      resumeSummary: resume ? {
+        name: resume.identity?.name,
+        role: resume.experience?.[0]?.title || resume.identity?.headline,
+      } : undefined,
     };
   }
 
   public getProfileData() {
     this.reloadActiveDocs();
+    const resume: StructuredResume | null = this.activeResume?.structured_data ?? null;
+    // Project saved résumé data into the fields the Identity and Profile views consume.
+    const roles: Array<ResumeExperience & { role?: string }> =
+      Array.isArray(resume?.experience) ? resume.experience : [];
+    const experience = roles
+      .filter(Boolean)
+      .map((entry) => ({ ...entry, role: entry.title || entry.role }));
+    const skills = resume?.skills ?? [];
+    const skillGroups = Array.isArray(skills) ? [skills] : Object.values(skills);
+    const skillsByName = new Map<string, string>();
+    for (const group of skillGroups) {
+      if (!Array.isArray(group)) continue;
+      for (const value of group) {
+        if (typeof value !== 'string' || !value.trim()) continue;
+        const label = value.trim();
+        const key = label.toLowerCase();
+        if (!skillsByName.has(key)) skillsByName.set(key, label);
+      }
+    }
     return {
-      activeResume: this.activeResume?.structured_data ?? null,
+      activeResume: resume,
+      identity: resume ? { ...resume.identity, summary: resume.summary } : null,
+      experience,
+      experienceCount: experience.length,
+      education: Array.isArray(resume?.education) ? resume.education : [],
+      projects: Array.isArray(resume?.projects) ? resume.projects : [],
+      skills,
+      skillsFlat: [...skillsByName.values()],
       activeJD: this.activeJD?.structured_data ?? null,
       resumeRawText: this.activeResume?.raw_text ?? '',
       jdRawText: this.activeJD?.raw_text ?? '',
       resumeFileName: this.activeResume?.file_name ?? null,
       jdFileName: this.activeJD?.file_name ?? null,
+      hasProfile: Boolean(this.activeResume),
+      hasActiveJD: Boolean(this.activeJD),
+      knowledgeMode: this.knowledgeModeEnabled,
     };
   }
 
@@ -185,6 +229,13 @@ export class KnowledgeOrchestrator implements KnowledgeOrchestratorBoundary {
         docType === DocType.RESUME
           ? await extractStructuredResume(rawText, this.generateContentFn)
           : await extractStructuredJd(rawText, this.generateContentFn);
+
+      if (docType === DocType.RESUME && !resumeFactsAreUsable(structuredData)) {
+        return { success: false, error: 'The résumé could not be parsed into usable profile information. Please upload a text-based PDF or DOCX.' };
+      }
+      if (docType === DocType.JD && !jdFactsAreUsable(structuredData)) {
+        return { success: false, error: 'The job description could not be parsed. Please upload a text-based PDF or DOCX.' };
+      }
 
       const record = this.db.upsertDocument(docType, fileName, rawText, structuredData);
       if (docType === DocType.RESUME) {

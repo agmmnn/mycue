@@ -151,28 +151,29 @@ describe('the selector window', () => {
       show: () => {}, hide: () => {}, focus: () => {}, destroy: () => {},
     };
     helper.cropperWindow = win;
+    helper.readyListener({ sender: win.webContents });
     return { helper, win, sent };
   }
 
   test('a click resolves to the whole screen under the mouse', async () => {
     displays = THREE;
-    const { helper } = shownHelper({ x: -1280, y: 0, width: 5760, height: 1440 });
+    const { helper, win } = shownHelper({ x: -1280, y: 0, width: 5760, height: 1440 });
     const selection = helper.showCropper(2000);
     cursor = { x: 3100, y: 700 };
-    ipcHandlers.get('cropper-display-picked')();
+    ipcHandlers.get('cropper-display-picked')({ sender: win.webContents });
     assert.deepEqual(await selection, RIGHT.bounds);
     helper.dispose?.();
   });
 
   test('a drag past the covered screen\'s edge keeps the part on that screen', async () => {
     displays = THREE;
-    const { helper } = shownHelper(RIGHT.bounds);
+    const { helper, win } = shownHelper(RIGHT.bounds);
     // What planCropperCoverage gives on Windows with mixed scale factors
     // (asserted above); this test runs on any platform.
     helper.planCoverage = () => ({ bounds: { ...RIGHT.bounds }, displayId: RIGHT.id });
     const selection = helper.showCropper(2000);
     // Window-local: starts 100 px inside the right screen, runs 300 px past its bottom.
-    ipcHandlers.get('cropper-confirmed')({}, { x: 100, y: 900, width: 200, height: 480 });
+    ipcHandlers.get('cropper-confirmed')({ sender: win.webContents }, { x: 100, y: 900, width: 200, height: 480 });
     assert.deepEqual(await selection, { x: 2660, y: 900, width: 200, height: 180 });
     helper.dispose?.();
   });
@@ -180,14 +181,14 @@ describe('the selector window', () => {
   test('a shown selector sends the hint in window coordinates', async () => {
     displays = THREE;
     cursor = { x: 100, y: 100 };
-    const { helper, sent } = shownHelper({ x: -1280, y: 0, width: 5760, height: 1440 });
+    const { helper, win, sent } = shownHelper({ x: -1280, y: 0, width: 5760, height: 1440 });
     // Every screen covered, on any platform (the mixed-scale Windows plan
     // covers one screen; asserted above).
     helper.planCoverage = () => ({ bounds: { x: -1280, y: 0, width: 5760, height: 1440 }, displayId: null });
     const selection = helper.showCropper(2000);
     const reset = sent.find(([ch]) => ch === 'reset-cropper');
     assert.deepEqual(reset?.[1], { hudPosition: { x: 2560, y: 32 } });
-    ipcHandlers.get('cropper-cancelled')();
+    ipcHandlers.get('cropper-cancelled')({ sender: win.webContents });
     assert.equal(await selection, null);
     helper.dispose?.();
   });
